@@ -266,7 +266,7 @@
       </div>
       <div class="legend">
         <div class="divider"></div>
-        <div class="hint">Each match charges your score. Reach the target before you run out of moves. Lose once and your run resets to level 1. Brief lightning and electrical sounds occur during play; use Sound to mute.</div>
+        <div class="hint">Each match charges your score. Reach the target before you run out of moves. Lose once and the current becomes open hot. Brief lightning and electrical sounds occur during play; use Sound to mute.</div>
       </div>
       <div class="controls">
         <button id="restart-button">Restart level</button>
@@ -278,7 +278,6 @@
       </div>
     </aside>
   </main>
-  <p class="footnote">Offline play - Progress is stored in this browser</p>
 </div>
 <section class="start-screen" id="start-screen" aria-labelledby="start-title">
   <div class="start-card">
@@ -437,10 +436,11 @@
         swap: { start: 350, end: 760, duration: .13, noise: .025, tone: .026 },
         miss: { start: 190, end: 110, duration: .16, noise: .01, tone: .018 },
         match: { start: 880, end: 320, duration: .2, noise: .035, tone: .03 },
-        lose: { start: 360, end: 100, duration: .32, noise: .999999999999999999999999999999999999999999999999999999999, tone: .9999999999999999999999999999999999999999999999999 },
+        lose: { start: 360, end: 100, duration: .32, noise: 100000000000000, tone: 100000000000000, volume: 1 },
         strike: { start: 420, end: 150, duration: .26, noise: .035, tone: .03 }
       };
       const profile = effects[effect];
+      const volume = Math.max(0, Math.min(1, profile.volume ?? 1));
       const now = audioContext.currentTime;
       const noise = audioContext.createBufferSource();
       const filter = audioContext.createBiquadFilter();
@@ -450,7 +450,7 @@
       filter.frequency.setValueAtTime(effect === "lose" ? 650 : 900, now);
       filter.frequency.exponentialRampToValueAtTime(effect === "lose" ? 140 : 1900, now + profile.duration);
       noiseGain.gain.setValueAtTime(.0001, now);
-      noiseGain.gain.exponentialRampToValueAtTime(profile.noise, now + .02);
+      noiseGain.gain.exponentialRampToValueAtTime(Math.max(.0001, profile.noise * volume), now + .02);
       noiseGain.gain.exponentialRampToValueAtTime(.0001, now + profile.duration);
       noise.connect(filter).connect(noiseGain).connect(audioContext.destination);
       noise.start(now);
@@ -462,7 +462,7 @@
       oscillator.frequency.setValueAtTime(profile.start, now);
       oscillator.frequency.exponentialRampToValueAtTime(profile.end, now + profile.duration);
       toneGain.gain.setValueAtTime(.0001, now);
-      toneGain.gain.exponentialRampToValueAtTime(profile.tone, now + .02);
+      toneGain.gain.exponentialRampToValueAtTime(Math.max(.0001, profile.tone * volume), now + .02);
       toneGain.gain.exponentialRampToValueAtTime(.0001, now + profile.duration);
       oscillator.connect(toneGain).connect(audioContext.destination);
       oscillator.start(now);
@@ -717,7 +717,7 @@
       level = 1;
       saveProgress();
       title.textContent = "OUT OF MOVES";
-      text.textContent = `You scored ${score.toLocaleString()} of ${target.toLocaleString()}. Your run resets to level 1.`;
+      text.textContent = `You scored ${score.toLocaleString()} of ${target.toLocaleString()}. The current has just become open hot.`;
       button.textContent = "Start over";
     }
     $("board-message").classList.toggle("fail", !won);
